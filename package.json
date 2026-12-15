@@ -1,6 +1,6 @@
 {
   "name": "@babashka/fs",
-  "version": "0.5.34",
+  "version": "0.5.35",
   "publishConfig": {
     "access": "public"
   },
