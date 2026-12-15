@@ -1,11 +1,14 @@
 {:min-bb-version "0.9.161"
  :deps {io.github.borkdude/quickdoc
         #_{:local/root "/Users/borkdude/dev/quickdoc"}
-        {:git/sha "5097746c91fbd6605792e7dc817a81d20b8d691a"}}
+        {:git/sha "5097746c91fbd6605792e7dc817a81d20b8d691a"}
+        io.github.babashka/deps-deploy {:mvn/version "0.0.1"}}
+ :paths ["bb"]
  :tasks
  {:requires ([babashka.fs :as fs]
              [clojure.edn :as edn]
-             [clojure.string :as str])
+             [clojure.string :as str]
+             [utils])
   :init (do
           (defn parse-clj-version []
             (let [args *command-line-args*
@@ -130,4 +133,40 @@
                         :github/repo "https://github.com/babashka/fs"
                         :toc true
                         :var-links true
-                        :var-pattern :wikilinks})}}}
+                        :var-pattern :wikilinks})}
+
+  bump-release
+  {:doc "Bump release counter and turn the Unreleased changelog header into the new version"
+   :task (let [old-version (utils/format-version)
+               changelog (slurp "CHANGELOG.md")]
+           (when-not (str/includes? changelog "## Unreleased")
+             (throw (ex-info "CHANGELOG.md has no ## Unreleased header" {})))
+           (utils/bump-version)
+           (let [new-version (utils/format-version)]
+             (spit "CHANGELOG.md" (str/replace-first changelog
+                                                    "## Unreleased"
+                                                    (str "## " new-version)))
+             (spit "README.md" (str/replace (slurp "README.md")
+                                            old-version
+                                            new-version))
+             (spit "package.json" (str/replace (slurp "package.json")
+                                               (str "\"version\": \"" old-version "\"")
+                                               (str "\"version\": \"" new-version "\"")))
+             (shell "git add version.edn README.md package.json CHANGELOG.md")
+             (shell "git commit -m" (str "v" new-version))
+             (shell "git tag" (str "v" new-version))
+             (shell "git push --tags")))}
+
+  npm-build
+  {:doc "Compile src to JS with squint. npm skips prepack under ignore-scripts."
+   :task (shell "npm run build")}
+
+  npm-publish
+  {:doc "Build and publish to npm"
+   :task (do (run 'npm-build)
+             (shell "npm publish"))}
+
+  publish
+  {:doc "Publish to clojars and npm, then push"
+   :extra-paths ["."]
+   :exec-fn tasks/publish}}}
