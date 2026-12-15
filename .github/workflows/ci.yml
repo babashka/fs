@@ -7,6 +7,7 @@ jobs:
   clojure:
 
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macOS-latest, windows-latest]
         java: [11, 17, 21, 25, 27]
@@ -38,12 +39,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             ~/.deps.clj
-          # List all files containing dependencies:
-          key: cljdeps-${{ hashFiles('deps.edn') }}
-          # key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn') }}
-          # key: cljdeps-${{ hashFiles('project.clj') }}
-          # key: cljdeps-${{ hashFiles('build.boot') }}
-          restore-keys: cljdeps-
+          key: cljdeps-clj-${{ hashFiles('deps.edn') }}
+          restore-keys: cljdeps-clj-
 
       - name: Test
         run: bb test :clj-all
@@ -79,8 +76,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             ~/.deps.clj
-          key: cljdeps-${{ hashFiles('deps.edn') }}
-          restore-keys: cljdeps-
+          key: cljdeps-cljs-${{ hashFiles('deps.edn') }}
+          restore-keys: cljdeps-cljs-
 
       - name: Test ClojureScript
         run: bb cljs-test
