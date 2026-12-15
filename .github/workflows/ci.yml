@@ -1,10 +1,57 @@
 name: ci
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
 
 jobs:
 
+  deps:
+
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macOS-latest, windows-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Prepare java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'zulu'
+          java-version: 21
+
+      - name: Install clojure tools
+        uses: DeLaGuardo/setup-clojure@13.7.0
+        with:
+          bb: latest
+
+      - name: Cache clojure dependencies
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gitlibs
+            ~/.deps.clj
+          key: cljdeps-${{ runner.os }}-${{ hashFiles('deps.edn') }}
+          restore-keys: cljdeps-${{ runner.os }}-
+
+      - name: Download dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          bb clojure -P -M:clj-1.11:test-runner
+          bb clojure -P -M:clj-1.12:test-runner
+          bb clojure -P -M:cljs-test
+
   clojure:
+
+    needs: deps
 
     strategy:
       fail-fast: false
@@ -31,21 +78,22 @@ jobs:
         with:
           bb: latest
 
-      # Optional step:
-      - name: Cache clojure dependencies
-        uses: actions/cache@v6
+      - name: Restore clojure dependencies
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.m2/repository
             ~/.gitlibs
             ~/.deps.clj
-          key: cljdeps-clj-${{ hashFiles('deps.edn') }}
-          restore-keys: cljdeps-clj-
+          key: cljdeps-${{ runner.os }}-${{ hashFiles('deps.edn') }}
+          fail-on-cache-miss: true
 
       - name: Test
         run: bb test :clj-all
 
   cljs:
+
+    needs: deps
 
     runs-on: ubuntu-latest
 
@@ -69,15 +117,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Cache clojure dependencies
-        uses: actions/cache@v6
+      - name: Restore clojure dependencies
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.m2/repository
             ~/.gitlibs
             ~/.deps.clj
-          key: cljdeps-cljs-${{ hashFiles('deps.edn') }}
-          restore-keys: cljdeps-cljs-
+          key: cljdeps-${{ runner.os }}-${{ hashFiles('deps.edn') }}
+          fail-on-cache-miss: true
 
       - name: Test ClojureScript
         run: bb cljs-test
