@@ -1,8 +1,4 @@
 {:min-bb-version "0.9.161"
- :deps {io.github.borkdude/quickdoc
-        #_{:local/root "/Users/borkdude/dev/quickdoc"}
-        {:git/sha "5097746c91fbd6605792e7dc817a81d20b8d691a"}
-        io.github.babashka/deps-deploy {:mvn/version "0.0.1"}}
  :paths ["bb"]
  :tasks
  {:requires ([babashka.fs :as fs]
@@ -128,6 +124,9 @@
 
   quickdoc
   {:doc "Invoke quickdoc"
+   :extra-deps {io.github.borkdude/quickdoc
+                #_{:local/root "/Users/borkdude/dev/quickdoc"}
+                {:git/sha "5097746c91fbd6605792e7dc817a81d20b8d691a"}}
    :requires ([quickdoc.api :as api])
    :task (api/quickdoc {:git/branch "master"
                         :github/repo "https://github.com/babashka/fs"
@@ -169,4 +168,5 @@
   publish
   {:doc "Publish to clojars and npm, then push"
    :extra-paths ["."]
+   :extra-deps {io.github.babashka/deps-deploy {:mvn/version "0.0.1"}}
    :exec-fn tasks/publish}}}
