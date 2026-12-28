@@ -700,17 +700,28 @@
                results)
          results)))))
 
+(defn- pattern-mentions-hidden?
+  "Returns true when any path segment of glob `pattern` explicitly starts
+  with a dot, e.g. `.gitignore`, `sub/.foo`, `**/.foo` or `sub/.*`.
+  A bare `.` or `..` segment does not count."
+  [pattern]
+  (boolean
+   (some (fn [segment]
+           (and (str/starts-with? segment ".")
+                (not (contains? #{"." ".."} segment))))
+         (str/split pattern #"[/\\]"))))
+
 (defn glob
   "Returns a vector of paths matching glob `pattern` (on path and filename) relative to `root-dir`.
   Patterns containing `**` or `/` will cause a recursive walk under
   `root-dir`, unless overriden with `:recursive false`. Similarly, `:hidden` will be automatically enabled
-  when `pattern` starts with a dot.
+  when any path segment of `pattern` starts with a dot.
   Glob interpretation is done using the rules described in
   [FileSystem#getPathMatcher](https://docs.oracle.com/en/java/javase/11/docs/api/java.base/java/nio/file/FileSystem.html#getPathMatcher(java.lang.String))
 
   Options:
-  * `:hidden` - match hidden paths. Implied `true` when `pattern` starts with a dot;
-  otherwise, defaults to `false`. Note: on Windows files starting with a dot are
+  * `:hidden` - match hidden paths. Implied `true` when any path segment of
+  `pattern` starts with a dot; otherwise, defaults to `false`. Note: on Windows files starting with a dot are
   not hidden, unless their hidden attribute is set.
   * [`:follow-links`](/README.md#follow-links) - follow symlinks. Defaults to `false`.
   * `:recursive` - implied `true` when `pattern` contains `**` or `/`; otherwise, defaults to `false`.
@@ -734,7 +745,7 @@
                                    (str/includes? pattern file-separator)
                                    (when win?
                                      (str/includes? pattern "/"))))
-         hidden (:hidden opts (str/starts-with? pattern "."))]
+         hidden (:hidden opts (pattern-mentions-hidden? pattern))]
      (match root-dir (str "glob:" pattern) (assoc opts :recursive recursive :hidden hidden)))))
 
 #?(:clj

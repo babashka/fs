@@ -814,6 +814,7 @@
   (fs/with-temp-dir [d]
     (files d "README.md" "project.clj" ".gitignore"
            "dira1/foo.txt"
+           "dira1/.hidden-file"
            "dira1/dirb1/README.md"
            "dira1/dirb1/source.clj"
            "dira1/dirb1/dirc1/"
@@ -843,6 +844,10 @@
         (is (= [".gitignore"] (rel-entries d (fs/glob d "*git*" {:hidden true})))))
       (testing "hidden files automatically matched when pattern starts with a dot"
         (is (= [".gitignore"] (rel-entries d (fs/glob d ".gitig*")))))
+      (testing "hidden files automatically matched when a subdirectory segment starts with a dot"
+        (is (= ["dira1/.hidden-file"] (rel-entries d (fs/glob d "dira1/.hidden-file"))))
+        (is (= ["dira1/.hidden-file"] (rel-entries d (fs/glob d "**/.hidden-file"))))
+        (is (= ["dira1/.hidden-file"] (rel-entries d (fs/glob d "dira1/.*")))))
       (testing "non-recursive glob skips hidden child directories unless :hidden"
         (fs/create-dirs (fs/path d ".hid"))
         (is (= [] (rel-entries d (fs/glob d "*hid*"))))
